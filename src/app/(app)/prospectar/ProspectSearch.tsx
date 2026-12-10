@@ -31,6 +31,7 @@ export function ProspectSearch({ cidadeBase }: { cidadeBase: string }) {
   const [resultados, setResultados] = useState<PlaceResult[] | null>(null);
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [filtro, setFiltro] = useState<"todos" | "sem_site" | "com_site">("todos");
+  const [filtroCidade, setFiltroCidade] = useState("");
   const [diagnosticar, setDiagnosticar] = useState(true);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [buscando, startBusca] = useTransition();
@@ -52,16 +53,29 @@ export function ProspectSearch({ cidadeBase }: { cidadeBase: string }) {
         return;
       }
       setResultados(r.resultados ?? []);
-      // pré-seleciona quem não tem site e ainda não foi importado
-      setSelecionados(
-        new Set((r.resultados ?? []).filter((x) => !x.jaImportado && (x.scorePrevio ?? 0) >= 9).map((x) => x.place_id)),
-      );
+      setSelecionados(new Set());
+      setFiltroCidade("");
     });
   }
 
-  const visiveis = (resultados ?? []).filter((r) =>
-    filtro === "sem_site" ? (r.scorePrevio ?? 0) >= 9 : filtro === "com_site" ? r.scorePrevio == null : true,
+  const visiveis = (resultados ?? []).filter(
+    (r) =>
+      (filtro === "sem_site" ? (r.scorePrevio ?? 0) >= 9 : filtro === "com_site" ? r.scorePrevio == null : true) &&
+      (!filtroCidade || r.cidade === filtroCidade),
   );
+  const cidadesResultado = [...new Set((resultados ?? []).map((r) => r.cidade))];
+  const selecionaveis = visiveis.filter((r) => !r.jaImportado);
+  const todosVisiveisSelecionados = selecionaveis.length > 0 && selecionaveis.every((r) => selecionados.has(r.place_id));
+  const ocultosSelecionados = selecionados.size - visiveis.filter((r) => selecionados.has(r.place_id)).length;
+
+  function selecionarVisiveis() {
+    setSelecionados(new Set([...selecionados, ...selecionaveis.map((r) => r.place_id)]));
+  }
+  function desmarcarVisiveis() {
+    const s = new Set(selecionados);
+    visiveis.forEach((r) => s.delete(r.place_id));
+    setSelecionados(s);
+  }
 
   function importar() {
     const escolhidos = (resultados ?? []).filter((r) => selecionados.has(r.place_id));
@@ -175,6 +189,16 @@ export function ProspectSearch({ cidadeBase }: { cidadeBase: string }) {
               <span className="text-rose-600">{resultados.filter((r) => (r.scorePrevio ?? 0) >= 9).length} sem site</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {cidadesResultado.length > 1 && (
+                <select className="input w-auto" value={filtroCidade} onChange={(e) => setFiltroCidade(e.target.value)}>
+                  <option value="">Todas as cidades</option>
+                  {cidadesResultado.map((c) => (
+                    <option key={c} value={c}>
+                      {c} ({(resultados ?? []).filter((r) => r.cidade === c).length})
+                    </option>
+                  ))}
+                </select>
+              )}
               <select className="input w-auto" value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
                 <option value="todos">Todos</option>
                 <option value="sem_site">Só sem site</option>
@@ -189,6 +213,28 @@ export function ProspectSearch({ cidadeBase }: { cidadeBase: string }) {
                 Importar {selecionados.size} selecionado(s)
               </button>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm">
+            <label className="flex cursor-pointer items-center gap-2 font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={todosVisiveisSelecionados}
+                disabled={selecionaveis.length === 0}
+                onChange={() => (todosVisiveisSelecionados ? desmarcarVisiveis() : selecionarVisiveis())}
+              />
+              {todosVisiveisSelecionados ? "Desmarcar todos" : `Selecionar todos (${selecionaveis.length})`}
+            </label>
+            {selecionados.size > 0 && (
+              <button type="button" className="text-xs text-slate-500 underline hover:text-slate-800" onClick={() => setSelecionados(new Set())}>
+                Limpar seleção
+              </button>
+            )}
+            {ocultosSelecionados > 0 && (
+              <span className="text-xs text-amber-700">
+                + {ocultosSelecionados} selecionado(s) escondido(s) pelo filtro também serão importados
+              </span>
+            )}
           </div>
 
           <ul className="divide-y divide-slate-100">
