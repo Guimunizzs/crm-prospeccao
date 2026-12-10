@@ -3,7 +3,6 @@
 -- Rode este arquivo inteiro no Supabase: SQL Editor > New query > Run
 -- =====================================================================
 
-create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------
 -- Configurações do usuário (seu nome, oferta, links) — usadas nas mensagens
@@ -82,7 +81,7 @@ create index if not exists activities_lead_idx on public.activities (lead_id, cr
 -- updated_at automático
 -- ---------------------------------------------------------------------
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
@@ -105,12 +104,14 @@ alter table public.activities enable row level security;
 
 drop policy if exists "settings_own" on public.settings;
 create policy "settings_own" on public.settings
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 drop policy if exists "leads_own" on public.leads;
 create policy "leads_own" on public.leads
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 drop policy if exists "activities_own" on public.activities;
 create policy "activities_own" on public.activities
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+create index if not exists activities_user_idx on public.activities (user_id, tipo, created_at desc);
