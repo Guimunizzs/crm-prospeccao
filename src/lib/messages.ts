@@ -60,6 +60,8 @@ Regras:
 - ${canal === "whatsapp" ? "WhatsApp: até 5 linhas curtas." : canal === "instagram" ? "Direct do Instagram: até 4 linhas curtas, informal." : "E-mail: assunto na primeira linha ('Assunto: ...'), corpo até 6 linhas."}
 - Use o nome da empresa. Cite no máximo UM problema concreto, com tato (sem criticar o site atual de forma ofensiva).
 - Não invente números, prêmios ou clientes que não foram informados.
+- Nunca cite preço, valores ou condições de pagamento: a proposta é apresentada pessoalmente, na reunião.
+- Use "o que eu ofereço" só como contexto para soar coerente. Na mensagem, NÃO liste o que está incluso no site; fale de UM benefício no máximo.
 - Nunca inclua links. O objetivo é abrir uma conversa e marcar um papo rápido, não vender pela mensagem.
 - Frases curtas e naturais, como alguém da cidade escrevendo no WhatsApp. Sem listas, sem negrito, sem jargão de marketing.
 - Se for primeira abordagem, inclua no final uma frase curta dando a opção de a pessoa dizer que não tem interesse (respeito/LGPD).
