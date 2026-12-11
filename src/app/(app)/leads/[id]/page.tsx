@@ -4,9 +4,7 @@ import { ArrowLeft, Star, MapPin, Globe, Camera, Phone, Mail, MessageCircle, Ext
 import { createClient } from "@/lib/supabase/server";
 import type { Activity, Lead } from "@/lib/types";
 import { dataHoraBR, instagramHandle, instagramLink, toWhatsappNumber, whatsappLink } from "@/lib/utils";
-import { linkPrevia, origemSite } from "@/lib/url";
 import { Composer } from "./Composer";
-import { PreviaPanel } from "./PreviaPanel";
 import { DiagnosePanel } from "./DiagnosePanel";
 import { AddActivity, DeleteLead, LeadForm, StageSelect } from "./LeadControls";
 
@@ -31,7 +29,6 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   if (!lead) notFound();
   const l = lead as Lead;
   const numero = l.whatsapp ?? toWhatsappNumber(l.telefone);
-  const previaUrl = l.previa_token && l.previa ? linkPrevia(await origemSite(), l.previa_token) : null;
 
   const links = [
     l.maps_url && { href: l.maps_url, icon: MapPin, label: "Google Maps" },
@@ -80,11 +77,6 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Diagnóstico do site</h2>
             <DiagnosePanel leadId={l.id} diagnostico={l.diagnostico} score={l.score} quando={l.diagnosticado_em} />
-          </section>
-
-          <section className="card p-5">
-            <h2 className="mb-3 font-semibold">Prévia do site para a reunião</h2>
-            <PreviaPanel leadId={l.id} url={previaUrl} vistas={l.previa_vistas ?? 0} vistaEm={l.previa_vista_em} />
           </section>
 
           <section className="card p-5">

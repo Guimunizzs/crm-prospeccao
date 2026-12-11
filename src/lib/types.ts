@@ -48,11 +48,6 @@ export type Lead = {
   motivo_perda: string | null;
   notas: string | null;
   fechado_em: string | null;
-  previa: PreviaConteudo | null;
-  previa_token: string | null;
-  previa_criada_em: string | null;
-  previa_vistas: number;
-  previa_vista_em: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -96,37 +91,3 @@ export type PlaceResult = {
   jaImportado?: boolean;
 };
 
-export type TemaPrevia = "saude" | "juridico" | "construcao" | "geral";
-
-export type PreviaConteudo = {
-  tema: TemaPrevia;
-  titulo: string;
-  subtitulo: string;
-  sobre: string;
-  servicos: { titulo: string; descricao: string }[];
-  diferenciais: string[];
-  cta: string;
-};
-
-/** O que a página pública da prévia recebe (função abrir_previa no banco). */
-export type PreviaPublica = {
-  nome: string;
-  nicho: string | null;
-  categoria: string | null;
-  cidade: string | null;
-  endereco: string | null;
-  telefone: string | null;
-  whatsapp: string | null;
-  instagram: string | null;
-  nota: number | null;
-  avaliacoes: number | null;
-  maps_url: string | null;
-  previa: PreviaConteudo;
-  autor: {
-    nome: string | null;
-    empresa: string | null;
-    whatsapp: string | null;
-    instagram: string | null;
-    portfolio_url: string | null;
-  };
-};

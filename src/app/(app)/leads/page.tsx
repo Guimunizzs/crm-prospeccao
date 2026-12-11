@@ -7,7 +7,7 @@ export default async function LeadsPage() {
   const supabase = await createClient();
   const { data: leads } = await supabase
     .from("leads")
-    .select("id, nome, nicho, cidade, stage, score, nota, avaliacoes, site, proxima_acao, nao_contatar, previa_vistas")
+    .select("id, nome, nicho, cidade, stage, score, nota, avaliacoes, site, proxima_acao, nao_contatar")
     .order("created_at", { ascending: false })
     .limit(1000);
 
