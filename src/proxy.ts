@@ -6,6 +6,9 @@ import { NextResponse, type NextRequest } from "next/server";
  * quem não está logado vai para /login.
  */
 export async function proxy(request: NextRequest) {
+  // Prévias de site são públicas (o dono da empresa abre sem login).
+  if (request.nextUrl.pathname.startsWith("/p/")) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

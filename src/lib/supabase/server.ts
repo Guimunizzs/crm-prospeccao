@@ -1,8 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  // O cliente do Supabase lê o relógio (Date.now) ao carregar a sessão:
+  // avisa o Next que daqui em diante é dado por requisição, não estático.
+  await io();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

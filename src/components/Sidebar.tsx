@@ -3,12 +3,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Search, KanbanSquare, Settings, LogOut, Target, Plus } from "lucide-react";
+import { LayoutDashboard, Search, KanbanSquare, Settings, LogOut, Target, Plus, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Painel", icon: LayoutDashboard },
+  { href: "/abordar", label: "Modo abordagem", icon: Send },
   { href: "/prospectar", label: "Prospectar", icon: Search },
   { href: "/leads", label: "Funil de leads", icon: KanbanSquare },
   { href: "/leads/novo", label: "Novo lead", icon: Plus },

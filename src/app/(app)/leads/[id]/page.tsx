@@ -4,7 +4,9 @@ import { ArrowLeft, Star, MapPin, Globe, Camera, Phone, Mail, MessageCircle, Ext
 import { createClient } from "@/lib/supabase/server";
 import type { Activity, Lead } from "@/lib/types";
 import { dataHoraBR, instagramHandle, instagramLink, toWhatsappNumber, whatsappLink } from "@/lib/utils";
+import { linkPrevia, origemSite } from "@/lib/url";
 import { Composer } from "./Composer";
+import { PreviaPanel } from "./PreviaPanel";
 import { DiagnosePanel } from "./DiagnosePanel";
 import { AddActivity, DeleteLead, LeadForm, StageSelect } from "./LeadControls";
 
@@ -29,6 +31,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   if (!lead) notFound();
   const l = lead as Lead;
   const numero = l.whatsapp ?? toWhatsappNumber(l.telefone);
+  const previaUrl = l.previa_token && l.previa ? linkPrevia(await origemSite(), l.previa_token) : null;
 
   const links = [
     l.maps_url && { href: l.maps_url, icon: MapPin, label: "Google Maps" },
@@ -69,6 +72,11 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
+          <section className="card p-5">
+            <h2 className="mb-3 font-semibold">Prévia do site</h2>
+            <PreviaPanel leadId={l.id} url={previaUrl} vistas={l.previa_vistas ?? 0} vistaEm={l.previa_vista_em} />
+          </section>
+
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Abordagem</h2>
             <Composer lead={l} temIA={!!process.env.ANTHROPIC_API_KEY} />

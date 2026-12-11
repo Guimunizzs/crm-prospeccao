@@ -2,7 +2,7 @@
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { Star, Clock, Ban, Search } from "lucide-react";
+import { Star, Clock, Ban, Search, Eye } from "lucide-react";
 import { STAGES, type StageId } from "@/lib/constants";
 import type { Lead } from "@/lib/types";
 import { cn, dataBR, hojeISO, isSiteSocial } from "@/lib/utils";
@@ -11,7 +11,7 @@ import { moverEtapaAction } from "./actions";
 
 type CardLead = Pick<
   Lead,
-  "id" | "nome" | "nicho" | "cidade" | "stage" | "score" | "nota" | "avaliacoes" | "site" | "proxima_acao" | "nao_contatar"
+  "id" | "nome" | "nicho" | "cidade" | "stage" | "score" | "nota" | "avaliacoes" | "site" | "proxima_acao" | "nao_contatar" | "previa_vistas"
 >;
 
 export function Board({ leads }: { leads: CardLead[] }) {
@@ -112,6 +112,11 @@ export function Board({ leads }: { leads: CardLead[] }) {
                           <span className="flex items-center gap-0.5 text-slate-500">
                             <Star size={11} className="fill-amber-400 text-amber-400" />
                             {l.nota} ({l.avaliacoes ?? 0})
+                          </span>
+                        )}
+                        {l.previa_vistas > 0 && (
+                          <span className="badge bg-emerald-100 text-emerald-700" title="O cliente abriu a prévia do site">
+                            <Eye size={10} /> Viu a prévia
                           </span>
                         )}
                         {l.nao_contatar && (

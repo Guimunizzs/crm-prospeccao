@@ -16,7 +16,7 @@ const KIND_DESC: Record<MessageKind, string> = {
     "A proposta já foi enviada. Pergunte se ficou alguma dúvida, ofereça uma ligação rápida de 10 min e reforce um benefício principal. Curto.",
 };
 
-function contexto(lead: Lead, s: Settings | null) {
+function contexto(lead: Lead, s: Settings | null, previaUrl?: string | null) {
   const d = lead.diagnostico;
   const linhas = [
     `Empresa: ${lead.nome}`,
@@ -27,6 +27,9 @@ function contexto(lead: Lead, s: Settings | null) {
     d?.problemas?.length ? `Problemas encontrados no diagnóstico:\n- ${d.problemas.join("\n- ")}` : null,
     d?.pontosFortes?.length ? `Pontos fortes: ${d.pontosFortes.join("; ")}` : null,
     lead.notas ? `Minhas anotações: ${lead.notas}` : null,
+    previaUrl
+      ? `Já montei uma PRÉVIA do site deles, neste link: ${previaUrl}\nInclua esse link na mensagem (em linha própria), apresentando como "uma prévia de como poderia ficar o site de vocês", sem compromisso.`
+      : null,
   ];
   const eu = [
     `Meu nome: ${s?.nome ?? "(não informado)"}`,
@@ -44,12 +47,13 @@ export async function gerarMensagemIA(
   settings: Settings | null,
   tipo: MessageKind,
   canal: "whatsapp" | "instagram" | "email",
+  previaUrl?: string | null,
 ): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return mensagemModelo(lead, settings, tipo);
+  if (!apiKey) return mensagemModelo(lead, settings, tipo, previaUrl);
 
   const client = new Anthropic({ apiKey });
-  const { lead: ctxLead, eu } = contexto(lead, settings);
+  const { lead: ctxLead, eu } = contexto(lead, settings, previaUrl);
 
   const res = await client.messages.create({
     model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
@@ -75,11 +79,12 @@ Regras:
     .map((b) => (b.type === "text" ? b.text : ""))
     .join("")
     .trim();
-  return texto || mensagemModelo(lead, settings, tipo);
+  if (texto && previaUrl && !texto.includes(previaUrl)) return `${texto}\n\n${previaUrl}`;
+  return texto || mensagemModelo(lead, settings, tipo, previaUrl);
 }
 
 /** Modelos prontos — usados quando não há chave da API do Claude. */
-export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind): string {
+export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind, previaUrl?: string | null): string {
   const nome = s?.nome ?? "[seu nome]";
   const cidade = (s?.cidade_base ?? "Cerquilho").split(",")[0];
   const problema = lead.diagnostico?.problemas?.[0];
@@ -91,9 +96,13 @@ export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind
 
   switch (tipo) {
     case "primeiro":
-      return `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nPosso montar uma prévia gratuita de como ficaria a página de vocês, sem compromisso? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`;
+      return previaUrl
+        ? `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}. Montei uma prévia de como poderia ficar o site de vocês, sem compromisso:\n${previaUrl}\n\nO que acha? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`
+        : `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nPosso montar uma prévia gratuita de como ficaria a página de vocês, sem compromisso? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`;
     case "followup1":
-      return `Oi! Passando só para saber se você viu minha mensagem sobre a prévia gratuita do site da ${lead.nome}. Posso preparar?`;
+      return previaUrl
+        ? `Oi! Conseguiu dar uma olhada na prévia do site da ${lead.nome}? ${previaUrl}\nSe quiser, ajusto cores e textos do jeito de vocês.`
+        : `Oi! Passando só para saber se você viu minha mensagem sobre a prévia gratuita do site da ${lead.nome}. Posso preparar?`;
     case "followup2":
       return `Oi, tudo certo? Hoje a maioria das pessoas pesquisa no Google antes de escolher ${lead.nicho ? `um(a) ${lead.nicho.toLowerCase()}` : "uma empresa"}. Um site simples, rápido e com botão de WhatsApp ajuda a ${lead.nome} a ser encontrada e passar mais confiança. Quer que eu te mostre um exemplo?`;
     case "ultimo":

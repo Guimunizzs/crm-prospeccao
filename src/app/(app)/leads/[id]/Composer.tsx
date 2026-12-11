@@ -4,18 +4,12 @@ import { useState, useTransition } from "react";
 import { Sparkles, Loader2, Copy, Mail, Check, MessageCircle, Camera, AlertTriangle } from "lucide-react";
 import { MESSAGE_KINDS, type MessageKind } from "@/lib/constants";
 import type { Lead } from "@/lib/types";
+import { tipoSugerido } from "@/lib/flow";
 import { instagramLink, isCelular, toWhatsappNumber, whatsappLink } from "@/lib/utils";
 import { gerarMensagemAction, registrarEnvioAction } from "../actions";
 
 type Canal = "whatsapp" | "instagram" | "email";
 
-function tipoSugerido(lead: Lead): MessageKind {
-  if (lead.stage === "proposta") return "pos_proposta";
-  if (lead.followups <= 0) return "primeiro";
-  if (lead.followups === 1) return "followup1";
-  if (lead.followups === 2) return "followup2";
-  return "ultimo";
-}
 
 export function Composer({ lead, temIA }: { lead: Lead; temIA: boolean }) {
   const numero = lead.whatsapp ?? toWhatsappNumber(lead.telefone);
