@@ -73,11 +73,6 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
           <section className="card p-5">
-            <h2 className="mb-3 font-semibold">Prévia do site</h2>
-            <PreviaPanel leadId={l.id} url={previaUrl} vistas={l.previa_vistas ?? 0} vistaEm={l.previa_vista_em} />
-          </section>
-
-          <section className="card p-5">
             <h2 className="mb-3 font-semibold">Abordagem</h2>
             <Composer lead={l} temIA={!!process.env.ANTHROPIC_API_KEY} />
           </section>
@@ -85,6 +80,11 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Diagnóstico do site</h2>
             <DiagnosePanel leadId={l.id} diagnostico={l.diagnostico} score={l.score} quando={l.diagnosticado_em} />
+          </section>
+
+          <section className="card p-5">
+            <h2 className="mb-3 font-semibold">Prévia do site para a reunião</h2>
+            <PreviaPanel leadId={l.id} url={previaUrl} vistas={l.previa_vistas ?? 0} vistaEm={l.previa_vista_em} />
           </section>
 
           <section className="card p-5">

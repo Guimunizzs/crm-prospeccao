@@ -72,9 +72,7 @@ export async function gerarMensagemAction(
       supabase.from("settings").select("*").maybeSingle(),
     ]);
     if (!lead) return { erro: "Lead não encontrado." };
-    const l = lead as Lead;
-    const previaUrl = l.previa_token && l.previa ? linkPrevia(await origemSite(), l.previa_token) : null;
-    const texto = await gerarMensagemIA(l, settings as Settings | null, tipo, canal, previaUrl);
+    const texto = await gerarMensagemIA(lead as Lead, settings as Settings | null, tipo, canal);
     return { texto };
   } catch (e) {
     return { erro: (e as Error).message };

@@ -12,7 +12,6 @@ import {
   RefreshCw,
   Loader2,
   Star,
-  Wand2,
   AlertTriangle,
   PartyPopper,
   Search,
@@ -26,12 +25,11 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import {
   adiarAction,
   gerarMensagemAction,
-  gerarPreviaAction,
   marcarNaoContatarAction,
   registrarEnvioAction,
 } from "../leads/actions";
 
-type Item = { lead: Lead; previaUrl: string | null };
+type Item = { lead: Lead };
 type Canal = "whatsapp" | "instagram";
 
 function canalPadrao(l: Lead): Canal {
@@ -39,7 +37,7 @@ function canalPadrao(l: Lead): Canal {
 }
 
 export function Fila({ itens: iniciais, enviadosHoje }: { itens: Item[]; enviadosHoje: number }) {
-  const [itens, setItens] = useState(iniciais);
+  const [itens] = useState(iniciais);
   const [idx, setIdx] = useState(0);
   const [textos, setTextos] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState<Record<string, boolean>>({});
@@ -143,17 +141,7 @@ export function Fila({ itens: iniciais, enviadosHoje }: { itens: Item[]; enviado
     });
   }
 
-  function criarPrevia() {
-    start(async () => {
-      const r = await gerarPreviaAction(id);
-      if (r.erro) {
-        setErros((e) => ({ ...e, [id]: r.erro! }));
-        return;
-      }
-      setItens((lista) => lista.map((it) => (it.lead.id === id ? { ...it, previaUrl: r.url ?? null } : it)));
-      await gerar(atual, true, canal); // refaz a mensagem já com o link
-    });
-  }
+
 
   return (
     <div className="grid gap-6 lg:grid-cols-5">
@@ -260,27 +248,6 @@ export function Fila({ itens: iniciais, enviadosHoje }: { itens: Item[]; enviado
       </div>
 
       <aside className="space-y-4 lg:col-span-2">
-        <div className="card space-y-3 p-5">
-          <h3 className="font-semibold">Prévia do site</h3>
-          {atual.previaUrl ? (
-            <>
-              <a href={atual.previaUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 break-all text-sm text-brand-600 hover:underline">
-                <ExternalLink size={14} className="shrink-0" /> Abrir prévia
-              </a>
-              <p className="text-xs text-slate-500">O link já entra na mensagem.</p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-slate-600">
-                {semSite ? "Essa empresa não tem site: uma prévia pronta aumenta muito a chance de resposta." : "Mostre como o site novo poderia ficar."}
-              </p>
-              <button className="btn-secondary" onClick={criarPrevia} disabled={pendente}>
-                {pendente ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />} Criar prévia e incluir na mensagem
-              </button>
-            </>
-          )}
-        </div>
-
         <div className="card space-y-2 p-5 text-sm">
           <h3 className="font-semibold">Sobre o lead</h3>
           <p className="text-slate-600">{semSite ? "Sem site próprio." : `Site: ${l.site}`}</p>

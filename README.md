@@ -13,7 +13,7 @@ Sistema para encontrar empresas da região (começando por Cerquilho/SP) que pre
 | **Funil** | Kanban (Novo → Abordado → Respondeu → Reunião → Proposta → Fechado/Perdido) com arrastar e soltar |
 | **Ficha do lead** | Diagnóstico do site (HTTPS, celular, velocidade PageSpeed, WhatsApp, SEO, ano do rodapé) com **score de oportunidade 0–10**; gerador de mensagens com IA; botão que abre o WhatsApp com o texto pronto; histórico e follow-ups automáticos (2, 3 e 5 dias) |
 | **Modo abordagem** | Fila do dia: follow-ups vencidos primeiro, depois os novos com maior score. Mensagem já escrita pela IA, um clique envia no WhatsApp e passa para o próximo |
-| **Prévia do site** | Na ficha (ou na fila), gera uma página de demonstração em `/p/<código>` com nome, avaliações e WhatsApp da empresa, marcada como prévia. O link entra sozinho nas mensagens e o sistema mostra quando o cliente abriu |
+| **Prévia do site** | Na ficha do lead, gera uma página de demonstração em `/p/<código>` com nome, avaliações e WhatsApp da empresa, marcada como prévia sua. Feita para mostrar na reunião; não vai nas mensagens |
 | **Configurações** | Seu nome, oferta, portfólio e tom das mensagens (a IA usa isso) |
 
 O envio é sempre feito por você (um clique abre o WhatsApp com a mensagem). Disparo automático pelo WhatsApp exige a API oficial e, com número comum, dá bloqueio.

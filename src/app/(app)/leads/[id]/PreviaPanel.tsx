@@ -45,8 +45,8 @@ export function PreviaPanel({
   return (
     <div className="space-y-3">
       <p className="text-sm text-slate-600">
-        Uma página de demonstração com o nome, as avaliações e o WhatsApp da empresa, marcada como prévia sua. Depois de
-        criada, o link entra sozinho nas mensagens geradas.
+        Para mostrar na reunião: uma página de demonstração com o nome, as avaliações e o WhatsApp da empresa, marcada
+        como prévia sua. Abra no celular ou no notebook durante a conversa. Ela não é enviada nas mensagens.
       </p>
       {link && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-2">
@@ -63,8 +63,8 @@ export function PreviaPanel({
         <p className="flex items-center gap-1.5 text-xs text-slate-500">
           <Eye size={12} />
           {vistas > 0
-            ? `O cliente abriu ${vistas} vez(es). Última: ${dataHoraBR(vistaEm!)}`
-            : "Ainda não foi aberta pelo cliente (as suas visitas não contam)."}
+            ? `Aberta ${vistas} vez(es) por outra pessoa. Última: ${dataHoraBR(vistaEm!)}`
+            : "Suas visitas (logado) não contam. Se você passar o link depois da reunião, aqui aparece quando abrirem."}
         </p>
       )}
       {erro && <p className="text-sm text-rose-600">{erro}</p>}

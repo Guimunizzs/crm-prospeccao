@@ -5,9 +5,9 @@ import type { MessageKind } from "./constants";
 
 const KIND_DESC: Record<MessageKind, string> = {
   primeiro:
-    "Primeira abordagem. A pessoa não te conhece. Apresente-se em 1 frase, cite UMA observação concreta sobre a empresa (diagnóstico), ofereça algo de valor sem compromisso (ex.: uma prévia gratuita de como ficaria o site) e termine com uma pergunta simples de sim/não.",
+    "Primeira abordagem. A pessoa não te conhece. Apresente-se em 1 frase, cite UMA observação concreta sobre a empresa (diagnóstico), e proponha uma conversa rápida, sem compromisso (uns 15 minutos, pessoalmente ou por chamada), para mostrar ideias de como ficaria o site. Termine com uma pergunta simples de sim/não. NÃO envie links.",
   followup1:
-    "Follow-up 1, dois dias depois, sem resposta. Bem curto (2-3 linhas), leve, retome a oferta da prévia gratuita. Sem cobrar resposta.",
+    "Follow-up 1, dois dias depois, sem resposta. Bem curto (2-3 linhas), leve, retome o convite para uma conversa rápida. Sem cobrar resposta. Sem links.",
   followup2:
     "Follow-up 2, cerca de 5 dias depois. Traga um ângulo novo: um dado ou benefício concreto para o nicho (ex.: pacientes/clientes pesquisam no Google antes de ligar). Curto.",
   ultimo:
@@ -16,7 +16,7 @@ const KIND_DESC: Record<MessageKind, string> = {
     "A proposta já foi enviada. Pergunte se ficou alguma dúvida, ofereça uma ligação rápida de 10 min e reforce um benefício principal. Curto.",
 };
 
-function contexto(lead: Lead, s: Settings | null, previaUrl?: string | null) {
+function contexto(lead: Lead, s: Settings | null) {
   const d = lead.diagnostico;
   const linhas = [
     `Empresa: ${lead.nome}`,
@@ -27,9 +27,6 @@ function contexto(lead: Lead, s: Settings | null, previaUrl?: string | null) {
     d?.problemas?.length ? `Problemas encontrados no diagnóstico:\n- ${d.problemas.join("\n- ")}` : null,
     d?.pontosFortes?.length ? `Pontos fortes: ${d.pontosFortes.join("; ")}` : null,
     lead.notas ? `Minhas anotações: ${lead.notas}` : null,
-    previaUrl
-      ? `Já montei uma PRÉVIA do site deles, neste link: ${previaUrl}\nInclua esse link na mensagem (em linha própria), apresentando como "uma prévia de como poderia ficar o site de vocês", sem compromisso.`
-      : null,
   ];
   const eu = [
     `Meu nome: ${s?.nome ?? "(não informado)"}`,
@@ -47,13 +44,12 @@ export async function gerarMensagemIA(
   settings: Settings | null,
   tipo: MessageKind,
   canal: "whatsapp" | "instagram" | "email",
-  previaUrl?: string | null,
 ): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return mensagemModelo(lead, settings, tipo, previaUrl);
+  if (!apiKey) return mensagemModelo(lead, settings, tipo);
 
   const client = new Anthropic({ apiKey });
-  const { lead: ctxLead, eu } = contexto(lead, settings, previaUrl);
+  const { lead: ctxLead, eu } = contexto(lead, settings);
 
   const res = await client.messages.create({
     model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
@@ -64,6 +60,8 @@ Regras:
 - ${canal === "whatsapp" ? "WhatsApp: até 5 linhas curtas." : canal === "instagram" ? "Direct do Instagram: até 4 linhas curtas, informal." : "E-mail: assunto na primeira linha ('Assunto: ...'), corpo até 6 linhas."}
 - Use o nome da empresa. Cite no máximo UM problema concreto, com tato (sem criticar o site atual de forma ofensiva).
 - Não invente números, prêmios ou clientes que não foram informados.
+- Nunca inclua links. O objetivo é abrir uma conversa e marcar um papo rápido, não vender pela mensagem.
+- Frases curtas e naturais, como alguém da cidade escrevendo no WhatsApp. Sem listas, sem negrito, sem jargão de marketing.
 - Se for primeira abordagem, inclua no final uma frase curta dando a opção de a pessoa dizer que não tem interesse (respeito/LGPD).
 - Para profissionais de saúde e advogados, não prometa resultados (ex.: "mais pacientes garantidos").
 - Responda APENAS com o texto da mensagem, pronto para enviar.`,
@@ -79,12 +77,11 @@ Regras:
     .map((b) => (b.type === "text" ? b.text : ""))
     .join("")
     .trim();
-  if (texto && previaUrl && !texto.includes(previaUrl)) return `${texto}\n\n${previaUrl}`;
-  return texto || mensagemModelo(lead, settings, tipo, previaUrl);
+  return texto || mensagemModelo(lead, settings, tipo);
 }
 
 /** Modelos prontos — usados quando não há chave da API do Claude. */
-export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind, previaUrl?: string | null): string {
+export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind): string {
   const nome = s?.nome ?? "[seu nome]";
   const cidade = (s?.cidade_base ?? "Cerquilho").split(",")[0];
   const problema = lead.diagnostico?.problemas?.[0];
@@ -96,15 +93,11 @@ export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind
 
   switch (tipo) {
     case "primeiro":
-      return previaUrl
-        ? `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}. Montei uma prévia de como poderia ficar o site de vocês, sem compromisso:\n${previaUrl}\n\nO que acha? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`
-        : `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nPosso montar uma prévia gratuita de como ficaria a página de vocês, sem compromisso? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`;
+      return `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nTenho umas ideias de como ficaria um site para vocês. Topa uma conversa rápida de 15 minutos, sem compromisso, aí ou por chamada? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`;
     case "followup1":
-      return previaUrl
-        ? `Oi! Conseguiu dar uma olhada na prévia do site da ${lead.nome}? ${previaUrl}\nSe quiser, ajusto cores e textos do jeito de vocês.`
-        : `Oi! Passando só para saber se você viu minha mensagem sobre a prévia gratuita do site da ${lead.nome}. Posso preparar?`;
+      return `Oi! Passando só para saber se você viu minha mensagem. Se fizer sentido, te mostro em 15 minutos umas ideias para o site da ${lead.nome}.`;
     case "followup2":
-      return `Oi, tudo certo? Hoje a maioria das pessoas pesquisa no Google antes de escolher ${lead.nicho ? `um(a) ${lead.nicho.toLowerCase()}` : "uma empresa"}. Um site simples, rápido e com botão de WhatsApp ajuda a ${lead.nome} a ser encontrada e passar mais confiança. Quer que eu te mostre um exemplo?`;
+      return `Oi, tudo certo? Hoje a maioria das pessoas pesquisa no Google antes de escolher ${lead.nicho ? `um(a) ${lead.nicho.toLowerCase()}` : "uma empresa"}. Um site simples, rápido e com botão de WhatsApp ajuda a ${lead.nome} a ser encontrada e passar mais confiança. Topa uma conversa rápida para eu te mostrar umas ideias?`;
     case "ultimo":
       return `Oi! Não quero incomodar, então essa é minha última mensagem. Se em algum momento quiserem um site para a ${lead.nome}, é só me chamar aqui. Sucesso! — ${nome}`;
     case "pos_proposta":

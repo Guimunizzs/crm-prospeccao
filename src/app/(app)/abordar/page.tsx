@@ -3,7 +3,6 @@ import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Lead } from "@/lib/types";
 import { hojeISO } from "@/lib/utils";
-import { linkPrevia, origemSite } from "@/lib/url";
 import { Fila } from "./Fila";
 
 const LIMITE = 20;
@@ -44,11 +43,7 @@ export default async function AbordarPage() {
     .filter((l) => (vistos.has(l.id) ? false : (vistos.add(l.id), true)))
     .slice(0, LIMITE);
 
-  const origem = await origemSite();
-  const itens = fila.map((l) => ({
-    lead: l,
-    previaUrl: l.previa_token && l.previa ? linkPrevia(origem, l.previa_token) : null,
-  }));
+  const itens = fila.map((l) => ({ lead: l }));
 
   return (
     <div className="space-y-6">
