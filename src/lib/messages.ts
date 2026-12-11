@@ -34,6 +34,7 @@ function contexto(lead: Lead, s: Settings | null) {
     `Minha cidade: ${s?.cidade_base ?? "Cerquilho, SP"}`,
     s?.oferta ? `O que eu ofereço: ${s.oferta}` : "Ofereço criação de sites profissionais para empresas locais.",
     s?.portfolio_url ? `Portfólio: ${s.portfolio_url}` : null,
+    s?.instagram ? `Meu Instagram profissional: @${s.instagram.replace(/^@/, "")}` : null,
     `Tom desejado: ${s?.tom ?? "próximo e profissional"}`,
   ];
   return { lead: linhas.filter(Boolean).join("\n"), eu: eu.filter(Boolean).join("\n") };
@@ -62,7 +63,8 @@ Regras:
 - Não invente números, prêmios ou clientes que não foram informados.
 - Nunca cite preço, valores ou condições de pagamento: a proposta é apresentada pessoalmente, na reunião.
 - Use "o que eu ofereço" só como contexto para soar coerente. Na mensagem, NÃO liste o que está incluso no site; fale de UM benefício no máximo.
-- Nunca inclua links. O objetivo é abrir uma conversa e marcar um papo rápido, não vender pela mensagem.
+- Se eu tiver Instagram profissional, termine a PRIMEIRA abordagem com uma linha curta tipo "Meu trabalho: @usuario" (é só o @, não link). Nos follow-ups, não repita.
+- Nunca inclua links (o @ do Instagram não conta como link). O objetivo é abrir uma conversa e marcar um papo rápido, não vender pela mensagem.
 - Frases curtas e naturais, como alguém da cidade escrevendo no WhatsApp. Sem listas, sem negrito, sem jargão de marketing.
 - Se for primeira abordagem, inclua no final uma frase curta dando a opção de a pessoa dizer que não tem interesse (respeito/LGPD).
 - Para profissionais de saúde e advogados, não prometa resultados (ex.: "mais pacientes garantidos").
@@ -95,7 +97,7 @@ export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind
 
   switch (tipo) {
     case "primeiro":
-      return `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nTenho umas ideias de como ficaria um site para vocês. Topa uma conversa rápida de 15 minutos, sem compromisso, aí ou por chamada? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`;
+      return `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nTenho umas ideias de como ficaria um site para vocês. Topa uma conversa rápida de 15 minutos, sem compromisso, aí ou por chamada? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.${s?.instagram ? `\n\nMeu trabalho: @${s.instagram.replace(/^@/, "")}` : ""}`;
     case "followup1":
       return `Oi! Passando só para saber se você viu minha mensagem. Se fizer sentido, te mostro em 15 minutos umas ideias para o site da ${lead.nome}.`;
     case "followup2":
