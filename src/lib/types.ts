@@ -48,6 +48,8 @@ export type Lead = {
   motivo_perda: string | null;
   notas: string | null;
   fechado_em: string | null;
+  valor_fechado: number | null;
+  mensalidade: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -91,3 +93,15 @@ export type PlaceResult = {
   jaImportado?: boolean;
 };
 
+
+export type TipoPagamento = "entrada" | "site" | "mensalidade" | "outro";
+
+export type Pagamento = {
+  id: string;
+  lead_id: string;
+  valor: number;
+  data: string;
+  tipo: TipoPagamento;
+  descricao: string | null;
+  created_at: string;
+};

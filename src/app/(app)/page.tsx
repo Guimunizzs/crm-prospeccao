@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Clock, Search, TrendingUp, Users, MessageCircle, Trophy, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { STAGES } from "@/lib/constants";
-import { brl, cn, dataBR, diasAtrasISO, hojeISO } from "@/lib/utils";
+import { brl, cn, dataBR, diasAtrasISO, hojeISO, mesDe } from "@/lib/utils";
 import { ScoreBadge } from "@/components/ScoreBadge";
 
 export default async function Painel() {
@@ -14,7 +14,7 @@ export default async function Painel() {
   const [{ data: leads }, { count: msgs30 }, { data: settings }] = await Promise.all([
     supabase
       .from("leads")
-      .select("id, nome, nicho, cidade, stage, score, proxima_acao, valor, fechado_em, nao_contatar, created_at")
+      .select("id, nome, nicho, cidade, stage, score, proxima_acao, valor, valor_fechado, fechado_em, nao_contatar, created_at")
       .limit(5000),
     supabase.from("activities").select("id", { count: "exact", head: true }).eq("tipo", "mensagem").gte("created_at", ha30),
     supabase.from("settings").select("nome").maybeSingle(),
@@ -25,8 +25,8 @@ export default async function Painel() {
   const contatados = todos.filter((l) => l.stage !== "novo").length;
   const responderam = todos.filter((l) => ["respondeu", "reuniao", "proposta", "fechado"].includes(l.stage)).length;
   const taxaResposta = contatados ? Math.round((responderam / contatados) * 100) : 0;
-  const fechadosMes = todos.filter((l) => l.stage === "fechado" && l.fechado_em && l.fechado_em >= inicioMes);
-  const receitaMes = fechadosMes.reduce((s, l) => s + (Number(l.valor) || 0), 0);
+  const fechadosMes = todos.filter((l) => l.stage === "fechado" && l.fechado_em && mesDe(l.fechado_em) === inicioMes.slice(0, 7));
+  const receitaMes = fechadosMes.reduce((s, l) => s + (Number(l.valor_fechado ?? l.valor) || 0), 0);
   const pipeline = todos
     .filter((l) => ["reuniao", "proposta"].includes(l.stage))
     .reduce((s, l) => s + (Number(l.valor) || 0), 0);

@@ -6,9 +6,10 @@ import { requireUser } from "@/lib/supabase/server";
 import { FOLLOWUP_DAYS, STAGE_IDS, stageLabel, type MessageKind, type StageId } from "@/lib/constants";
 import { gerarMensagemIA } from "@/lib/messages";
 import type { Lead, Settings } from "@/lib/types";
-import { hojeISO, instagramHandle, scorePrevio, toWhatsappNumber } from "@/lib/utils";
+import { dataParaTimestamp, hojeISO, instagramHandle, parseBRL, scorePrevio, toWhatsappNumber } from "@/lib/utils";
 
 function revalidar(id?: string) {
+  revalidatePath("/faturamento");
   revalidatePath("/leads");
   revalidatePath("/");
   revalidatePath("/abordar");
@@ -34,10 +35,7 @@ export async function salvarLeadAction(id: string, form: FormData) {
     const v = String(form.get(k) ?? "").trim();
     return v || null;
   };
-  const num = (k: string) => {
-    const v = String(form.get(k) ?? "").replace(/\./g, "").replace(",", ".").trim();
-    return v ? Number(v) : null;
-  };
+  const num = (k: string) => parseBRL(String(form.get(k) ?? ""));
   const update = {
     nome: txt("nome") ?? "Sem nome",
     nicho: txt("nicho"),
@@ -161,5 +159,107 @@ export async function adiarAction(id: string, dias: number) {
   const { supabase } = await requireUser();
   await supabase.from("leads").update({ proxima_acao: hojeISO(dias) }).eq("id", id);
   revalidar(id);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Venda e faturamento
+// ---------------------------------------------------------------------
+
+export type DadosVenda = {
+  valor: string;
+  mensalidade?: string;
+  data: string; // AAAA-MM-DD
+  entrada?: string;
+};
+
+/** Move o lead para Fechado registrando valor, mensalidade e (opcional) a entrada recebida. */
+export async function fecharVendaAction(id: string, dados: DadosVenda) {
+  try {
+    const { supabase } = await requireUser();
+    const valor = parseBRL(dados.valor);
+    if (!valor || valor <= 0) return { erro: "Informe o valor do site." };
+    const mensalidade = parseBRL(dados.mensalidade ?? "");
+    const entrada = parseBRL(dados.entrada ?? "");
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(dados.data) ? dados.data : hojeISO();
+
+    const { error } = await supabase
+      .from("leads")
+      .update({
+        stage: "fechado",
+        valor_fechado: valor,
+        mensalidade: mensalidade && mensalidade > 0 ? mensalidade : null,
+        fechado_em: dataParaTimestamp(data),
+        proxima_acao: null,
+      })
+      .eq("id", id);
+    if (error) return { erro: error.message };
+
+    await supabase.from("activities").insert({
+      lead_id: id,
+      tipo: "etapa",
+      conteudo: `Venda fechada: ${valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}${
+        mensalidade ? ` + ${mensalidade.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/mês` : ""
+      }`,
+    });
+    if (entrada && entrada > 0) {
+      await supabase.from("pagamentos").insert({ lead_id: id, valor: entrada, data, tipo: "entrada", descricao: "Entrada" });
+    }
+    revalidar(id);
+    return { ok: true };
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+}
+
+export async function salvarVendaAction(id: string, dados: { valor: string; mensalidade: string; data: string }) {
+  try {
+    const { supabase } = await requireUser();
+    const valor = parseBRL(dados.valor);
+    const mensalidade = parseBRL(dados.mensalidade);
+    const { error } = await supabase
+      .from("leads")
+      .update({
+        valor_fechado: valor,
+        mensalidade: mensalidade && mensalidade > 0 ? mensalidade : null,
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(dados.data) ? { fechado_em: dataParaTimestamp(dados.data) } : {}),
+      })
+      .eq("id", id);
+    if (error) return { erro: error.message };
+    revalidar(id);
+    return { ok: true };
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+}
+
+export async function registrarPagamentoAction(
+  leadId: string,
+  dados: { valor: string; data: string; tipo: string; descricao?: string },
+) {
+  try {
+    const { supabase } = await requireUser();
+    const valor = parseBRL(dados.valor);
+    if (!valor || valor <= 0) return { erro: "Informe o valor recebido." };
+    const tipo = ["entrada", "site", "mensalidade", "outro"].includes(dados.tipo) ? dados.tipo : "site";
+    const { error } = await supabase.from("pagamentos").insert({
+      lead_id: leadId,
+      valor,
+      data: /^\d{4}-\d{2}-\d{2}$/.test(dados.data) ? dados.data : hojeISO(),
+      tipo,
+      descricao: dados.descricao?.trim() || null,
+    });
+    if (error) return { erro: error.message };
+    revalidar(leadId);
+    return { ok: true };
+  } catch (e) {
+    return { erro: (e as Error).message };
+  }
+}
+
+export async function excluirPagamentoAction(id: string, leadId: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("pagamentos").delete().eq("id", id);
+  revalidar(leadId);
   return { ok: true };
 }

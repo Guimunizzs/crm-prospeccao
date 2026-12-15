@@ -13,6 +13,7 @@ Sistema para encontrar empresas da região (começando por Cerquilho/SP) que pre
 | **Funil** | Kanban (Novo → Abordado → Respondeu → Reunião → Proposta → Fechado/Perdido) com arrastar e soltar |
 | **Ficha do lead** | Diagnóstico do site (HTTPS, celular, velocidade PageSpeed, WhatsApp, SEO, ano do rodapé) com **score de oportunidade 0–10**; gerador de mensagens com IA; botão que abre o WhatsApp com o texto pronto; histórico e follow-ups automáticos (2, 3 e 5 dias) |
 | **Modo abordagem** | Fila do dia: follow-ups vencidos primeiro, depois os novos com maior score. Mensagem já escrita pela IA, um clique envia no WhatsApp e passa para o próximo |
+| **Faturamento** | Vendido x recebido mês a mês, a receber por cliente, mensalidades e últimos recebimentos. O valor é pedido ao mover o lead para **Fechado**, e os pagamentos são registrados na ficha ou nesta tela |
 | **Configurações** | Seu nome, oferta, portfólio e tom das mensagens (a IA usa isso) |
 
 O envio é sempre feito por você (um clique abre o WhatsApp com a mensagem). Disparo automático pelo WhatsApp exige a API oficial e, com número comum, dá bloqueio.
@@ -23,7 +24,7 @@ O envio é sempre feito por você (um clique abre o WhatsApp com a mensagem). Di
 
 ### 1. Supabase (banco de dados e login)
 1. Crie uma conta em [supabase.com](https://supabase.com) → **New project** (região *South America (São Paulo)*).
-2. Vá em **SQL Editor → New query**, cole todo o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**.
+2. Vá em **SQL Editor → New query**, cole todo o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em **Run**. Depois rode também os arquivos de [`supabase/migrations/`](supabase/migrations/) em ordem.
 3. Vá em **Authentication → Users → Add user → Create new user**, coloque seu e-mail e uma senha e marque *Auto Confirm User*. Esse é o seu login.
 4. Em **Authentication → Sign In / Providers**, desative **Allow new users to sign up** (só você usa o sistema).
 5. Em **Project Settings → API**, copie a **Project URL** e a chave **anon public**.

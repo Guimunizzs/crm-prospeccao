@@ -4,10 +4,12 @@ import { useState, useTransition } from "react";
 import { Loader2, Check, Trash2 } from "lucide-react";
 import { STAGES, type StageId } from "@/lib/constants";
 import type { Lead } from "@/lib/types";
+import { FecharVendaDialog } from "@/components/FecharVendaDialog";
 import { adicionarAtividadeAction, excluirLeadAction, moverEtapaAction, salvarLeadAction } from "../actions";
 
-export function StageSelect({ id, stage }: { id: string; stage: StageId }) {
+export function StageSelect({ id, nome, stage, valorProposta }: { id: string; nome: string; stage: StageId; valorProposta: number | null }) {
   const [valor, setValor] = useState(stage);
+  const [fechando, setFechando] = useState(false);
   const [pendente, start] = useTransition();
   return (
     <div className="flex items-center gap-2">
@@ -16,6 +18,10 @@ export function StageSelect({ id, stage }: { id: string; stage: StageId }) {
         value={valor}
         onChange={(e) => {
           const s = e.target.value as StageId;
+          if (s === "fechado") {
+            setFechando(true); // pede o valor antes
+            return;
+          }
           setValor(s);
           start(async () => {
             await moverEtapaAction(id, s);
@@ -29,6 +35,16 @@ export function StageSelect({ id, stage }: { id: string; stage: StageId }) {
         ))}
       </select>
       {pendente && <Loader2 size={16} className="animate-spin text-slate-400" />}
+      {fechando && (
+        <FecharVendaDialog
+          lead={{ id, nome, valorProposta }}
+          onCancelar={() => setFechando(false)}
+          onFechado={() => {
+            setFechando(false);
+            setValor("fechado");
+          }}
+        />
+      )}
     </div>
   );
 }

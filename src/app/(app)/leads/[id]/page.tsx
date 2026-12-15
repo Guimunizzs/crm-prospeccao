@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Star, MapPin, Globe, Camera, Phone, Mail, MessageCircle, ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import type { Activity, Lead } from "@/lib/types";
+import type { Activity, Lead, Pagamento } from "@/lib/types";
 import { dataHoraBR, instagramHandle, instagramLink, toWhatsappNumber, whatsappLink } from "@/lib/utils";
 import { Composer } from "./Composer";
+import { VendaPanel } from "./VendaPanel";
 import { DiagnosePanel } from "./DiagnosePanel";
 import { AddActivity, DeleteLead, LeadForm, StageSelect } from "./LeadControls";
 
@@ -22,9 +23,10 @@ const TIPO_LABEL: Record<string, string> = {
 export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: lead }, { data: atividades }] = await Promise.all([
+  const [{ data: lead }, { data: atividades }, { data: pagamentos }] = await Promise.all([
     supabase.from("leads").select("*").eq("id", id).maybeSingle(),
     supabase.from("activities").select("*").eq("lead_id", id).order("created_at", { ascending: false }).limit(100),
+    supabase.from("pagamentos").select("*").eq("lead_id", id).order("data", { ascending: false }),
   ]);
   if (!lead) notFound();
   const l = lead as Lead;
@@ -64,11 +66,25 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
             ))}
           </div>
         </div>
-        <StageSelect id={l.id} stage={l.stage} />
+        <StageSelect id={l.id} nome={l.nome} stage={l.stage} valorProposta={l.valor} />
       </header>
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
+          {(l.stage === "fechado" || l.valor_fechado != null) && (
+            <section className="card border-emerald-200 p-5">
+              <h2 className="mb-3 font-semibold">Venda e pagamentos</h2>
+              <VendaPanel
+                key={`${l.updated_at}-${pagamentos?.length ?? 0}`}
+                leadId={l.id}
+                valorFechado={l.valor_fechado}
+                mensalidade={l.mensalidade}
+                fechadoEm={l.fechado_em}
+                pagamentos={(pagamentos ?? []) as Pagamento[]}
+              />
+            </section>
+          )}
+
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Abordagem</h2>
             <Composer lead={l} temIA={!!process.env.ANTHROPIC_API_KEY} />

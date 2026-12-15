@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Star, Clock, Ban, Search } from "lucide-react";
 import { STAGES, type StageId } from "@/lib/constants";
 import type { Lead } from "@/lib/types";
-import { cn, dataBR, hojeISO, isSiteSocial } from "@/lib/utils";
+import { brl, cn, dataBR, hojeISO, isSiteSocial } from "@/lib/utils";
 import { ScoreBadge } from "@/components/ScoreBadge";
+import { FecharVendaDialog, type LeadParaFechar } from "@/components/FecharVendaDialog";
 import { moverEtapaAction } from "./actions";
 
 type CardLead = Pick<
   Lead,
-  "id" | "nome" | "nicho" | "cidade" | "stage" | "score" | "nota" | "avaliacoes" | "site" | "proxima_acao" | "nao_contatar"
+  "id" | "nome" | "nicho" | "cidade" | "stage" | "score" | "nota" | "avaliacoes" | "site" | "proxima_acao" | "nao_contatar" | "valor" | "valor_fechado"
 >;
 
 export function Board({ leads }: { leads: CardLead[] }) {
@@ -20,6 +21,7 @@ export function Board({ leads }: { leads: CardLead[] }) {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<StageId | null>(null);
   const [, startTransition] = useTransition();
+  const [fechando, setFechando] = useState<LeadParaFechar | null>(null);
   const [otimista, mover] = useOptimistic(leads, (estado, { id, stage }: { id: string; stage: StageId }) =>
     estado.map((l) => (l.id === id ? { ...l, stage } : l)),
   );
@@ -40,6 +42,11 @@ export function Board({ leads }: { leads: CardLead[] }) {
     if (!id) return;
     const lead = otimista.find((l) => l.id === id);
     if (!lead || lead.stage === stage) return;
+    if (stage === "fechado") {
+      // Pede o valor antes de marcar como fechado
+      setFechando({ id, nome: lead.nome, valorProposta: lead.valor });
+      return;
+    }
     startTransition(async () => {
       mover({ id, stage });
       await moverEtapaAction(id, stage);
@@ -48,6 +55,17 @@ export function Board({ leads }: { leads: CardLead[] }) {
 
   return (
     <div className="space-y-4">
+      {fechando && (
+        <FecharVendaDialog
+          lead={fechando}
+          onCancelar={() => setFechando(null)}
+          onFechado={() => {
+            const id = fechando.id;
+            setFechando(null);
+            startTransition(() => mover({ id, stage: "fechado" }));
+          }}
+        />
+      )}
       <div className="flex flex-wrap gap-2">
         <div className="relative w-64">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -112,6 +130,11 @@ export function Board({ leads }: { leads: CardLead[] }) {
                           <span className="flex items-center gap-0.5 text-slate-500">
                             <Star size={11} className="fill-amber-400 text-amber-400" />
                             {l.nota} ({l.avaliacoes ?? 0})
+                          </span>
+                        )}
+                        {(l.stage === "fechado" ? l.valor_fechado : l.valor) != null && ["proposta", "reuniao", "fechado"].includes(l.stage) && (
+                          <span className={cn("badge", l.stage === "fechado" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700")}>
+                            {brl(l.stage === "fechado" ? l.valor_fechado : l.valor)}
                           </span>
                         )}
                         {l.nao_contatar && (
