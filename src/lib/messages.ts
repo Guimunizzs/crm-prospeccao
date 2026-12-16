@@ -33,11 +33,22 @@ function contexto(lead: Lead, s: Settings | null) {
     s?.empresa ? `Minha empresa: ${s.empresa}` : null,
     `Minha cidade: ${s?.cidade_base ?? "Cerquilho, SP"}`,
     s?.oferta ? `O que eu ofereço: ${s.oferta}` : "Ofereço criação de sites profissionais para empresas locais.",
-    s?.portfolio_url ? `Portfólio: ${s.portfolio_url}` : null,
-    s?.instagram ? `Meu Instagram profissional: @${s.instagram.replace(/^@/, "")}` : null,
     `Tom desejado: ${s?.tom ?? "próximo e profissional"}`,
   ];
   return { lead: linhas.filter(Boolean).join("\n"), eu: eu.filter(Boolean).join("\n") };
+}
+
+/** Assinatura com portfólio e Instagram — só na primeira abordagem. */
+function assinatura(s: Settings | null) {
+  const linhas = [
+    s?.portfolio_url ? `Meu portfólio: ${s.portfolio_url}` : null,
+    s?.instagram ? `Instagram: @${s.instagram.replace(/^@/, "")}` : null,
+  ].filter(Boolean);
+  return linhas.length ? `\n\n${linhas.join("\n")}` : "";
+}
+
+function comAssinatura(texto: string, s: Settings | null, tipo: MessageKind) {
+  return tipo === "primeiro" ? texto.trimEnd() + assinatura(s) : texto;
 }
 
 export async function gerarMensagemIA(
@@ -47,7 +58,7 @@ export async function gerarMensagemIA(
   canal: "whatsapp" | "instagram" | "email",
 ): Promise<string> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return mensagemModelo(lead, settings, tipo);
+  if (!apiKey) return comAssinatura(mensagemModelo(lead, settings, tipo), settings, tipo);
 
   const client = new Anthropic({ apiKey });
   const { lead: ctxLead, eu } = contexto(lead, settings);
@@ -63,8 +74,8 @@ Regras:
 - Não invente números, prêmios ou clientes que não foram informados.
 - Nunca cite preço, valores ou condições de pagamento: a proposta é apresentada pessoalmente, na reunião.
 - Use "o que eu ofereço" só como contexto para soar coerente. Na mensagem, NÃO liste o que está incluso no site; fale de UM benefício no máximo.
-- Se eu tiver Instagram profissional, termine a PRIMEIRA abordagem com uma linha curta tipo "Meu trabalho: @usuario" (é só o @, não link). Nos follow-ups, não repita.
-- Nunca inclua links (o @ do Instagram não conta como link). O objetivo é abrir uma conversa e marcar um papo rápido, não vender pela mensagem.
+- NÃO escreva assinatura, link de portfólio nem @ do Instagram: o sistema acrescenta isso sozinho no fim da primeira abordagem.
+- Nunca inclua links. O objetivo é abrir uma conversa e marcar um papo rápido, não vender pela mensagem.
 - Frases curtas e naturais, como alguém da cidade escrevendo no WhatsApp. Sem listas, sem negrito, sem jargão de marketing.
 - Se for primeira abordagem, inclua no final uma frase curta dando a opção de a pessoa dizer que não tem interesse (respeito/LGPD).
 - Para profissionais de saúde e advogados, não prometa resultados (ex.: "mais pacientes garantidos").
@@ -81,7 +92,7 @@ Regras:
     .map((b) => (b.type === "text" ? b.text : ""))
     .join("")
     .trim();
-  return texto || mensagemModelo(lead, settings, tipo);
+  return comAssinatura(texto || mensagemModelo(lead, settings, tipo), settings, tipo);
 }
 
 /** Modelos prontos — usados quando não há chave da API do Claude. */
@@ -97,7 +108,7 @@ export function mensagemModelo(lead: Lead, s: Settings | null, tipo: MessageKind
 
   switch (tipo) {
     case "primeiro":
-      return `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nTenho umas ideias de como ficaria um site para vocês. Topa uma conversa rápida de 15 minutos, sem compromisso, aí ou por chamada? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.${s?.instagram ? `\n\nMeu trabalho: @${s.instagram.replace(/^@/, "")}` : ""}`;
+      return `Oi, tudo bem? Aqui é ${nome}, faço sites para empresas aqui de ${cidade}.\n\n${gancho.charAt(0).toUpperCase() + gancho.slice(1)}.\n\nTenho umas ideias de como ficaria um site para vocês. Topa uma conversa rápida de 15 minutos, sem compromisso, aí ou por chamada? Se não fizer sentido agora, é só me avisar que não envio mais mensagens.`;
     case "followup1":
       return `Oi! Passando só para saber se você viu minha mensagem. Se fizer sentido, te mostro em 15 minutos umas ideias para o site da ${lead.nome}.`;
     case "followup2":
